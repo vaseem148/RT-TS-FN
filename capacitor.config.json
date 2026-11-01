@@ -3,7 +3,7 @@
   "appName": "Renderways",
   "webDir": "capacitor-shell",
   "server": {
-    "url": "https://rtpl.systimus.in",
+    "url": "https://www.renderways.in",
     "cleartext": false,
     "errorPath": "offline.html"
   },
