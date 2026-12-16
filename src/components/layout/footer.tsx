@@ -132,12 +132,15 @@ export function Footer() {
           <p className="text-xs text-fg-subtle">
             © {new Date().getFullYear()} {site.name}. All rights reserved.
           </p>
-          <div className="flex items-center gap-5 text-xs text-fg-subtle">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-fg-subtle">
             <Link href="/privacy" className="transition-colors hover:text-brand">
               Privacy Policy
             </Link>
             <Link href="/terms" className="transition-colors hover:text-brand">
               Terms of Service
+            </Link>
+            <Link href="/delete-account" className="transition-colors hover:text-brand">
+              Delete Account
             </Link>
           </div>
         </div>

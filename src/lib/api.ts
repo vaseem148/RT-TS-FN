@@ -44,9 +44,12 @@ export function toApiError(error: unknown): ApiErrorShape {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { message?: string; details?: Record<string, string> } | undefined;
     if (error.code === 'ERR_NETWORK') {
+      // Customers get a plain message; only local development gets the backend hint.
       return {
         message:
-          'Cannot reach the Renderways server. Make sure the backend is running on port 5000.',
+          process.env.NODE_ENV === 'development'
+            ? 'Cannot reach the Renderways server. Make sure the backend is running on port 5000.'
+            : "Can't reach Renderways right now. Check your internet connection and try again.",
         status: 0,
       };
     }

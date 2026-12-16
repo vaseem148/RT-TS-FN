@@ -2,20 +2,24 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Bell, ChevronRight, KeyRound, LogOut, Mail, MapPin, Phone, Save, User } from 'lucide-react';
+import { Bell, ChevronRight, KeyRound, LogOut, Mail, MapPin, Phone, Save, Trash2, User } from 'lucide-react';
 import { authApi } from '@/lib/endpoints';
 import { toApiError } from '@/lib/api';
+import { isAppMode } from '@/lib/app-mode';
 import { formatDate } from '@/lib/utils';
+import { forgetWelcome } from '@/components/providers/app-gate';
 import { useAuth } from '@/components/providers/auth-provider';
 import { APP_CUSTOMER_LINKS, APP_MORE_LINKS } from '@/components/layout/app-links';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/field';
-import { Avatar } from '@/components/ui/misc';
+import { Avatar, Modal } from '@/components/ui/misc';
 
 export function ProfileView() {
   const { user, setUser, logout } = useAuth();
+  const router = useRouter();
 
   const [profile, setProfile] = useState({
     name: '',
@@ -30,6 +34,10 @@ export function ProfileView() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -92,6 +100,24 @@ export function ProfileView() {
       toast.error(apiError.message);
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      const data = await authApi.deleteAccount(deletePassword);
+      // Once someone has signed in on this phone, AppGate sends a signed-out app
+      // to the sign-in screen; with the account gone, it starts over at welcome.
+      forgetWelcome();
+      // logout() copes with the dead token: its server call needs no session.
+      await logout({ notice: data?.message || 'Your account has been deleted' });
+      router.replace(isAppMode() ? '/welcome' : '/');
+    } catch (error) {
+      const apiError = toApiError(error);
+      setDeleteError(apiError.message);
+      setConfirmDelete(false);
+      setDeleting(false);
     }
   };
 
@@ -259,6 +285,59 @@ export function ProfileView() {
         </form>
       </Card>
 
+      {user?.role === 'customer' && (
+        <Card className="p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 text-[15px] font-bold text-fg">
+            <Trash2 className="size-4 text-danger" />
+            Delete my account
+          </h2>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-fg-muted">
+            This deletes your profile, saved devices, the photos and files you sent us, and your
+            messages. Tickets and orders we haven&apos;t started on are cancelled. We keep ticket and
+            order records, without your name or contact details, for tax and warranty.
+          </p>
+          <Link href="/delete-account" className="mt-1.5 inline-block text-[13px] font-bold text-brand">
+            More about deleting your account →
+          </Link>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setDeleteError('');
+              setConfirmDelete(true);
+            }}
+            className="mt-5 grid gap-4 sm:grid-cols-2"
+          >
+            <Input
+              label="Your password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={deletePassword}
+              onChange={(event) => setDeletePassword(event.target.value)}
+            />
+            {deleteError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger sm:col-span-2"
+              >
+                {deleteError}
+              </p>
+            )}
+            <div className="sm:col-span-2">
+              <Button
+                type="submit"
+                variant="outline"
+                className="border-danger/40 text-danger hover:border-danger hover:bg-danger-soft hover:text-danger"
+              >
+                <Trash2 className="size-4" />
+                Delete my account
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
       {/* App: this is the Account tab, so the links from the website's menus and
           signing out live here too. */}
       <div className="hidden space-y-4 app:block">
@@ -302,6 +381,24 @@ export function ProfileView() {
           Sign out
         </Button>
       </div>
+
+      <Modal
+        open={confirmDelete}
+        // Once the request is sent it can't be called back, so the dialog stays.
+        onClose={() => !deleting && setConfirmDelete(false)}
+        title="Delete your account?"
+        description="This can't be undone. You'll be signed out on all your devices."
+        size="sm"
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={deleting} onClick={() => void deleteAccount()}>
+            Delete my account
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

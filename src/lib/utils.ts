@@ -85,6 +85,14 @@ export function absoluteUrl(path?: string) {
   return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
+/**
+ * A phone number to show and call, or '' for an erased account, which keeps a
+ * `deleted-…` placeholder where its number was.
+ */
+export function callablePhone(phone?: string | null) {
+  return phone && !phone.startsWith('deleted-') ? phone : '';
+}
+
 export function truncate(value: string, max = 120) {
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 }

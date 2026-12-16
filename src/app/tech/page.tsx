@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { statsApi } from '@/lib/endpoints';
 import { useApi } from '@/lib/use-api';
-import { cn, slaLabel, timeAgo, titleCase } from '@/lib/utils';
+import { callablePhone, cn, slaLabel, timeAgo, titleCase } from '@/lib/utils';
 import { CATEGORY_ICON } from '@/lib/ticket-meta';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
@@ -192,7 +192,7 @@ export default function TechDashboardPage() {
                           <Button href={`/tech/tickets/${ticket._id}`} size="sm">
                             Open ticket
                           </Button>
-                          {ticket.customer?.phone && (
+                          {callablePhone(ticket.customer?.phone) && (
                             <Button
                               href={`tel:${ticket.customer.phone}`}
                               variant="secondary"

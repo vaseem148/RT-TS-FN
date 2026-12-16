@@ -328,43 +328,20 @@ export function WhyUsSection() {
 
 /* ---------------------------- Testimonials --------------------------- */
 
-const FALLBACK_TESTIMONIALS = [
-  {
-    name: 'Sumaiya Zara',
-    role: 'CEO, Zara Textiles',
-    stars: 5,
-    text: 'Nice service from the service person Bala Murugan. Thanks for your quick response — got the laptop back in two days with all my data safe.',
-    category: 'chip-level-service',
-  },
-  {
-    name: 'Alex Simon',
-    role: 'Managing Director, Simon Traders',
-    stars: 5,
-    text: 'Very kind and effective service. Was very quick in resolving my case — the team finished the whole warehouse in a single day and the app setup works perfectly.',
-    category: 'cctv-installation',
-  },
-  {
-    name: 'Ramesh Kumar',
-    role: 'Owner, RK Auto Spares',
-    stars: 5,
-    text: 'Six years of Tally backups were on a dead drive. Everyone told me it was gone. Renderways recovered 97% of it in four days.',
-    category: 'data-recovery',
-  },
-];
-
 export function TestimonialsSection() {
   const { data } = useApi('stats:testimonials', () => statsApi.testimonials(), { ttl: 300_000 });
   const live: Testimonial[] = data ?? [];
 
-  const items = live.length
-    ? live.slice(0, 3).map((t) => ({
-        name: t.customer?.name ?? 'Renderways customer',
-        role: t.customer?.company || 'Verified customer',
-        stars: t.rating.stars,
-        text: t.rating.feedback,
-        category: t.category,
-      }))
-    : FALLBACK_TESTIMONIALS;
+  // Only reviews customers chose to show on the website. With none (or while
+  // loading), the whole section stays hidden rather than showing placeholders.
+  if (!live.length) return null;
+
+  const items = live.slice(0, 3).map((t) => ({
+    name: t.customer?.name ?? 'Renderways customer',
+    stars: t.rating.stars,
+    text: t.rating.feedback,
+    category: t.category,
+  }));
 
   return (
     <section className="relative overflow-hidden border-y border-line bg-surface/40 py-20 sm:py-24">
@@ -375,11 +352,10 @@ export function TestimonialsSection() {
             eyebrow="Client stories"
             title={
               <>
-                Ratings collected from{' '}
-                <span className="text-gradient">real closed tickets</span>
+                What our <span className="text-gradient">customers say</span>
               </>
             }
-            description="Every review below was submitted by a customer signing off on a job in their own portal — not curated by us."
+            description="Reviews that customers chose to share after we finished their job."
           />
         </Reveal>
 
@@ -402,10 +378,7 @@ export function TestimonialsSection() {
                 </div>
                 <p className="mt-4 text-[14.5px] leading-relaxed text-fg">“{item.text}”</p>
                 <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
-                  <div>
-                    <p className="text-sm font-bold text-fg">{item.name}</p>
-                    <p className="text-[12px] text-fg-subtle">{item.role}</p>
-                  </div>
+                  <p className="text-sm font-bold text-fg">{item.name}</p>
                   <span className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[10.5px] font-semibold text-fg-muted">
                     {titleCase(item.category)}
                   </span>

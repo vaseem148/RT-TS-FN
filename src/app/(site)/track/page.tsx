@@ -122,8 +122,7 @@ function TrackContent() {
         <Card className="mt-8 overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-6">
             <div>
-              <p className="font-mono text-lg font-extrabold text-fg">{ticket.ticketNumber}</p>
-              <h2 className="mt-1 text-[16px] font-bold text-fg">{ticket.subject}</h2>
+              <h2 className="font-mono text-lg font-extrabold text-fg">{ticket.ticketNumber}</h2>
               <p className="mt-1 text-[13px] text-fg-muted">
                 Raised {timeAgo(ticket.createdAt)} · {titleCase(ticket.category)}
               </p>
@@ -198,7 +197,7 @@ function TrackContent() {
                 {ticket.assignedTo ? (
                   <>
                     <UserCheck className="size-4 text-brand" />
-                    {ticket.assignedTo.name}
+                    Assigned
                   </>
                 ) : (
                   <span className="text-fg-muted">Being assigned</span>
@@ -273,7 +272,7 @@ export default function TrackPage() {
             Where is my <span className="text-gradient">repair?</span>
           </>
         }
-        description="Enter your ticket number to see live status, the assigned technician and your expected response time — no sign-in needed."
+        description="Enter your ticket number to see live status and your expected response time — no sign-in needed."
       />
       <Suspense
         fallback={

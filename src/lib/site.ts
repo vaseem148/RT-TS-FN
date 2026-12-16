@@ -1,5 +1,7 @@
 export const site = {
   name: 'Renderways Technology',
+  // Names the operator on the legal pages; must match the developer name shown on Google Play.
+  legalName: 'Renderways Technology',
   shortName: 'Renderways',
   tagline: "Chennai's trusted partner for cutting-edge IT solutions and security systems",
   description:

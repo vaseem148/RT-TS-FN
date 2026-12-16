@@ -35,6 +35,8 @@ export interface User {
   isAvailable?: boolean;
   activeTicketCount?: number;
   isActive: boolean;
+  /** Set while the account is being erased (an erase that is not finished yet). */
+  erasureRequestedAt?: string;
   lastLoginAt?: string;
   notificationPrefs?: { email: boolean; whatsapp: boolean };
   createdAt: string;
@@ -98,7 +100,7 @@ export interface Ticket {
   resolvedAt?: string;
   closedAt?: string;
   resolutionSummary?: string;
-  rating?: { stars?: number; feedback?: string; ratedAt?: string };
+  rating?: { stars?: number; feedback?: string; ratedAt?: string; showOnWebsite?: boolean };
   isOverdue?: boolean;
   isClosed?: boolean;
   createdAt: string;
@@ -225,7 +227,8 @@ export interface Testimonial {
   _id: string;
   rating: { stars: number; feedback: string; ratedAt: string };
   category: string;
-  customer: Pick<User, '_id' | 'name' | 'company' | 'avatar'>;
+  /** `name` is the first name and last initial only ("Priya S."). */
+  customer: Pick<User, '_id' | 'name'> & Partial<Pick<User, 'company' | 'avatar'>>;
   assignedTo?: Pick<User, '_id' | 'name'> | null;
   createdAt: string;
 }

@@ -20,6 +20,7 @@ const TITLES: [prefix: string, title: string][] = [
   ['/contact', 'Contact'],
   ['/privacy', 'Privacy policy'],
   ['/terms', 'Terms of service'],
+  ['/delete-account', 'Delete account'],
 ];
 
 /** Goes back in history, or to the parent path when the page was opened directly. */

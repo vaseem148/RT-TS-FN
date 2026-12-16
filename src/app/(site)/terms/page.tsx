@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { site } from '@/lib/site';
 import { PageHeader } from '@/components/layout/page-header';
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   description: `The terms under which ${site.name} supplies products and carries out service work.`,
 };
 
-const SECTIONS = [
+const SECTIONS: { title: string; body: React.ReactNode }[] = [
   {
     title: 'Diagnosis and estimates',
     body: 'Diagnosis on repair jobs is free and carries no obligation. Once we know what has failed, we post a written estimate into your ticket. No chargeable work begins until you approve that estimate. If the fault turns out to be different from what we first found, we will revise the estimate and ask you again before continuing.',
@@ -26,7 +27,7 @@ const SECTIONS = [
   },
   {
     title: 'Uncollected devices',
-    body: 'Devices left with us must be collected within 60 days of the ticket being marked resolved. We will remind you by email and WhatsApp before that deadline. After 90 days, uncollected devices may be disposed of to recover storage and handling costs.',
+    body: 'Devices left with us must be collected within 60 days of the ticket being marked resolved. We will remind you before that deadline. After 90 days, uncollected devices may be disposed of to recover storage and handling costs.',
   },
   {
     title: 'On-site visits',
@@ -39,6 +40,19 @@ const SECTIONS = [
   {
     title: 'Payment',
     body: 'Payment is due on completion unless agreed otherwise in writing. We accept cash, UPI, card and bank transfer. AMC contracts are billed annually in advance.',
+  },
+  {
+    title: 'Your account',
+    body: (
+      <>
+        Keep your password safe. You can delete your account at any time, unless a repair or order
+        is in progress — see{' '}
+        <Link href="/delete-account" className="font-semibold text-brand hover:underline">
+          how to delete your account
+        </Link>
+        . We may suspend accounts that misuse the service.
+      </>
+    ),
   },
   {
     title: 'Limitation of liability',
@@ -57,8 +71,10 @@ export default function TermsPage() {
       />
 
       <article className="mx-auto max-w-3xl px-4 py-14 sm:px-6 app:py-6">
-        <p className="text-[13px] text-fg-subtle">
-          Last updated {new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+        <p className="text-[13px] text-fg-subtle">Last updated 2 November 2026</p>
+        <p className="mt-4 text-[15px] leading-[1.75] text-fg-muted">
+          These terms cover the Renderways app for Android and the website www.renderways.in, both
+          run by {site.legalName}, as well as the products and service work we supply.
         </p>
 
         <div className="mt-8 flex flex-col gap-8">

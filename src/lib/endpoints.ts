@@ -53,6 +53,9 @@ export const authApi = {
 
   changePassword: (payload: { currentPassword: string; newPassword: string }) =>
     api.post('/auth/change-password', payload).then((r) => r.data),
+
+  deleteAccount: (password: string) =>
+    api.delete('/auth/me', { data: { password } }).then((r) => r.data),
 };
 
 /* ------------------------------ Tickets ----------------------------- */
@@ -121,8 +124,13 @@ export const ticketApi = {
       .then((r) => r.data.ticket);
   },
 
-  rate: (id: string, stars: number, feedback?: string) =>
-    api.post<{ ticket: Ticket }>(`/tickets/${id}/rate`, { stars, feedback }).then((r) => r.data.ticket),
+  rate: (id: string, stars: number, feedback?: string, showOnWebsite = false) =>
+    api
+      .post<{ ticket: Ticket }>(`/tickets/${id}/rate`, { stars, feedback, showOnWebsite })
+      .then((r) => r.data.ticket),
+
+  setReviewVisibility: (id: string, showOnWebsite: boolean) =>
+    api.patch<{ ticket: Ticket }>(`/tickets/${id}/rating`, { showOnWebsite }).then((r) => r.data.ticket),
 
   remove: (id: string) => api.delete(`/tickets/${id}`).then((r) => r.data),
 
@@ -164,6 +172,9 @@ export const userApi = {
     api.patch<{ user: User }>(`/users/${id}`, payload).then((r) => r.data.user),
 
   deactivate: (id: string) => api.delete(`/users/${id}`).then((r) => r.data),
+
+  /** Customers only. Unlike deactivate, it deletes their personal data for good. */
+  erase: (id: string) => api.delete(`/users/${id}/erase`).then((r) => r.data),
 };
 
 /* ------------------------------ Catalog ----------------------------- */

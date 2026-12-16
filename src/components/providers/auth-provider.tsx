@@ -23,7 +23,8 @@ interface AuthContextValue {
     password: string;
     company?: string;
   }) => Promise<User>;
-  logout: () => Promise<void>;
+  /** `notice` replaces the "Signed out" toast. */
+  logout: (options?: { notice?: string }) => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (user: User) => void;
 }
@@ -55,9 +56,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await authApi.me();
       setUser(data.user);
       setStats(data.stats || {});
-    } catch {
-      localStorage.removeItem(TOKEN_KEY);
-      setUser(null);
+    } catch (error) {
+      // Only a rejected session signs the user out. A network blip or a
+      // server error keeps the token, so the next load can try again.
+      const { status } = toApiError(error);
+      if (status === 401 || status === 403) {
+        localStorage.removeItem(TOKEN_KEY);
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -91,21 +97,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const logout = useCallback(async () => {
-    try {
-      await authApi.logout();
-    } catch (error) {
-      // The local session is cleared regardless — a failed server call must
-      // not leave the user stuck in a signed-in UI.
-      console.warn(toApiError(error).message);
-    }
+  const logout = useCallback(async ({ notice = 'Signed out' }: { notice?: string } = {}) => {
+    // The session ends here at once. The server call only clears its cookie
+    // and needs no session, so a slow network never keeps someone in a
+    // signed-in screen.
     localStorage.removeItem(TOKEN_KEY);
+    void authApi.logout().catch((error) => console.warn(toApiError(error).message));
     // Cached responses belong to this account; the next one to sign in on
     // this device must not see them, even for a moment.
     invalidate();
     setUser(null);
     setStats({});
-    toast.success('Signed out');
+    toast.success(notice);
     // In the app, AppGate takes signed-out users to the sign-in screen.
     if (!isAppMode()) router.push('/');
   }, [router]);

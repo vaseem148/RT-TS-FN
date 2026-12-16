@@ -29,8 +29,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <span className="text-gradient">visible from start to finish.</span>
           </h2>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-fg-muted">
-            {site.tagline}. Sign in to raise tickets, follow technicians in real time and keep every
-            invoice in one place.
+            {site.tagline}. Sign in to raise tickets, follow every step and keep every repair in one
+            place.
           </p>
 
           <ul className="mt-10 space-y-4">

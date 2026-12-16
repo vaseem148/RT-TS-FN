@@ -28,6 +28,7 @@ import type { Ticket, User } from '@/lib/types';
 import { TicketCreated } from './ticket-created';
 import {
   absoluteUrl,
+  callablePhone,
   cn,
   formatCurrency,
   formatDateTime,
@@ -325,10 +326,19 @@ function Timeline({ ticket }: { ticket: Ticket }) {
   );
 }
 
-function RatingBlock({ ticket, onRate }: { ticket: Ticket; onRate: (stars: number, feedback: string) => Promise<void> }) {
+function RatingBlock({
+  ticket,
+  onRate,
+  onShowOnWebsite,
+}: {
+  ticket: Ticket;
+  onRate: (stars: number, feedback: string, showOnWebsite: boolean) => Promise<void>;
+  onShowOnWebsite: (showOnWebsite: boolean) => Promise<void>;
+}) {
   const [stars, setStars] = useState(0);
   const [hover, setHover] = useState(0);
   const [feedback, setFeedback] = useState('');
+  const [showOnWebsite, setShowOnWebsite] = useState(false);
   const [saving, setSaving] = useState(false);
 
   if (ticket.rating?.stars) {
@@ -355,6 +365,26 @@ function RatingBlock({ ticket, onRate }: { ticket: Ticket; onRate: (stars: numbe
         <p className="mt-2 text-[11.5px] text-fg-subtle">
           Submitted {formatDateTime(ticket.rating.ratedAt)}
         </p>
+        {/* Consent can be taken back here as easily as it was given. */}
+        <label className="mt-3 flex cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-surface-2 p-3.5">
+          <input
+            type="checkbox"
+            checked={Boolean(ticket.rating.showOnWebsite)}
+            disabled={saving}
+            onChange={async (event) => {
+              setSaving(true);
+              try {
+                await onShowOnWebsite(event.target.checked);
+              } finally {
+                setSaving(false);
+              }
+            }}
+            className="size-4 shrink-0 accent-current"
+          />
+          <span className="text-[13px] font-semibold text-fg">
+            Show my review on the Renderways website (first name and initial only)
+          </span>
+        </label>
       </Card>
     );
   }
@@ -363,7 +393,8 @@ function RatingBlock({ ticket, onRate }: { ticket: Ticket; onRate: (stars: numbe
     <Card className="border-brand/30 p-5">
       <h2 className="text-[15px] font-bold text-fg">How did we do?</h2>
       <p className="mt-1 text-[12.5px] text-fg-muted">
-        Your rating goes straight to the technician who handled this job.
+        Your rating goes to our team and the technician who handled this job. It is shown on our
+        website only if you tick the box below.
       </p>
 
       <div className="mt-3 flex gap-1" onMouseLeave={() => setHover(0)}>
@@ -398,6 +429,18 @@ function RatingBlock({ ticket, onRate }: { ticket: Ticket; onRate: (stars: numbe
         onChange={(event) => setFeedback(event.target.value)}
       />
 
+      <label className="mt-3 flex cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-surface-2 p-3.5">
+        <input
+          type="checkbox"
+          checked={showOnWebsite}
+          onChange={(event) => setShowOnWebsite(event.target.checked)}
+          className="size-4 shrink-0 accent-current"
+        />
+        <span className="text-[13px] font-semibold text-fg">
+          Show my review on the Renderways website (first name and initial only)
+        </span>
+      </label>
+
       <Button
         className="mt-3 w-full"
         disabled={!stars}
@@ -405,7 +448,7 @@ function RatingBlock({ ticket, onRate }: { ticket: Ticket; onRate: (stars: numbe
         onClick={async () => {
           setSaving(true);
           try {
-            await onRate(stars, feedback);
+            await onRate(stars, feedback, showOnWebsite);
           } finally {
             setSaving(false);
           }
@@ -537,10 +580,19 @@ export function TicketDetail({ ticketId, basePath }: { ticketId: string; basePat
     }
   };
 
-  const rate = async (stars: number, feedback: string) => {
+  const rate = async (stars: number, feedback: string, showOnWebsite: boolean) => {
     try {
-      applyUpdate(await ticketApi.rate(ticketId, stars, feedback));
+      applyUpdate(await ticketApi.rate(ticketId, stars, feedback, showOnWebsite));
       toast.success('Thanks for the feedback!');
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    }
+  };
+
+  const showReviewOnWebsite = async (showOnWebsite: boolean) => {
+    try {
+      applyUpdate(await ticketApi.setReviewVisibility(ticketId, showOnWebsite));
+      toast.success(showOnWebsite ? 'Your review can appear on our website' : 'Your review is off our website');
     } catch (err) {
       toast.error(toApiError(err).message);
     }
@@ -572,8 +624,12 @@ export function TicketDetail({ ticketId, basePath }: { ticketId: string; basePat
   const sla = slaLabel(ticket.slaDueAt);
   const showSla = !['resolved', 'closed', 'cancelled'].includes(ticket.status);
   const transitions = allowedTransitions(ticket.status, user?.role ?? 'customer');
-  const canRate =
-    user?.role === 'customer' && ['resolved', 'closed'].includes(ticket.status);
+  // A rating can be given once the ticket is resolved or closed. Once given,
+  // the customer can always see it and turn its website display off, even
+  // after staff reopen or cancel the ticket.
+  const showRating =
+    user?.role === 'customer' &&
+    (Boolean(ticket.rating?.stars) || ['resolved', 'closed'].includes(ticket.status));
 
   return (
     <div className="flex flex-col gap-5">
@@ -705,7 +761,7 @@ export function TicketDetail({ ticketId, basePath }: { ticketId: string; basePat
 
           <Conversation ticket={ticket} onPost={postComment} />
 
-          {canRate && <RatingBlock ticket={ticket} onRate={rate} />}
+          {showRating && <RatingBlock ticket={ticket} onRate={rate} onShowOnWebsite={showReviewOnWebsite} />}
         </div>
 
         <div className="flex flex-col gap-5">
@@ -720,7 +776,7 @@ export function TicketDetail({ ticketId, basePath }: { ticketId: string; basePat
                       {ticket.customer.company}
                     </span>
                   )}
-                  {ticket.customer?.phone && (
+                  {callablePhone(ticket.customer?.phone) && (
                     <a
                       href={`tel:${ticket.customer.phone}`}
                       className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand hover:underline"

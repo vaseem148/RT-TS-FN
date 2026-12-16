@@ -6,11 +6,20 @@ import { useIsApp } from '@/lib/app-mode';
 import { homeFor, useAuth } from './auth-provider';
 
 /** What a signed-out app user can open: the welcome, sign-in and sign-up flow, and the legal pages it links to. */
-export const APP_OPEN_PATHS = ['/welcome', '/login', '/register', '/privacy', '/terms'];
+export const APP_OPEN_PATHS = ['/welcome', '/login', '/register', '/privacy', '/terms', '/delete-account'];
 export const APP_AUTH_SCREENS = ['/welcome', '/login', '/register'];
 
 /** Set once someone has signed in on this phone: from then on, signed out means the sign-in screen. */
 const WELCOMED_KEY = 'rw_welcomed';
+
+/** After the account itself is deleted, the app starts over at the welcome slides. */
+export function forgetWelcome() {
+  try {
+    localStorage.removeItem(WELCOMED_KEY);
+  } catch {
+    /* storage blocked: nothing was remembered */
+  }
+}
 
 /** Where a signed-in app user belongs: customers on the app home, staff on their dashboards. */
 export function appHomeFor(role?: string) {

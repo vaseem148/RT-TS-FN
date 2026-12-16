@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Ban, CirclePlus, Mail, Phone, Search, ShieldCheck } from 'lucide-react';
+import { Ban, CirclePlus, Mail, Phone, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { userApi } from '@/lib/endpoints';
 import { toApiError } from '@/lib/api';
 import type { Role, User } from '@/lib/types';
@@ -48,6 +48,10 @@ export default function AdminUsersPage() {
     skills: '',
   });
 
+  const [eraseTarget, setEraseTarget] = useState<User | null>(null);
+  const [eraseConfirm, setEraseConfirm] = useState('');
+  const [erasing, setErasing] = useState(false);
+
   const load = useCallback(async () => {
     setUsers(null);
     try {
@@ -57,6 +61,12 @@ export default function AdminUsersPage() {
         page,
         limit: 12,
       });
+      // Deleting the only account on the last page leaves that page empty:
+      // step back to the new last page.
+      if (data.users.length === 0 && page > 1 && page > data.pagination.pages) {
+        setPage(Math.max(1, data.pagination.pages));
+        return;
+      }
       setUsers(data.users);
       setPages(data.pagination.pages);
       setTotal(data.pagination.total);
@@ -112,6 +122,22 @@ export default function AdminUsersPage() {
       void load();
     } catch (err) {
       toast.error(toApiError(err).message);
+    }
+  };
+
+  const eraseUser = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!eraseTarget) return;
+    setErasing(true);
+    try {
+      const data = await userApi.erase(eraseTarget._id);
+      toast.success(data?.pending ? data.message : `${eraseTarget.name} deleted permanently`);
+      setEraseTarget(null);
+      void load();
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    } finally {
+      setErasing(false);
     }
   };
 
@@ -208,8 +234,12 @@ export default function AdminUsersPage() {
                   )}
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <Badge className={ROLE_STYLE[item.role]}>{item.role}</Badge>
-                    {!item.isActive && (
-                      <Badge className="border-line bg-surface-2 text-fg-muted">Deactivated</Badge>
+                    {item.erasureRequestedAt ? (
+                      <Badge className="border-danger/25 bg-danger-soft text-danger">Deletion pending</Badge>
+                    ) : (
+                      !item.isActive && (
+                        <Badge className="border-line bg-surface-2 text-fg-muted">Deactivated</Badge>
+                      )
                     )}
                     {item.role === 'technician' && (
                       <Badge className="border-line bg-surface-2 text-fg-muted">
@@ -252,31 +282,46 @@ export default function AdminUsersPage() {
                 </div>
               )}
 
-              <div className="mt-3.5 flex items-center justify-between border-t border-line pt-3">
-                <span className="text-[11.5px] text-fg-subtle">
+              <div className="mt-3.5 flex flex-wrap items-center justify-end gap-1 border-t border-line pt-3">
+                <span className="mr-auto text-[11.5px] text-fg-subtle">
                   Joined {formatDate(item.createdAt, 'MMM yyyy')}
                 </span>
-                <button
-                  onClick={() => void toggleActive(item)}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-bold transition-colors',
-                    item.isActive
-                      ? 'text-danger hover:bg-danger-soft'
-                      : 'text-success hover:bg-success-soft'
-                  )}
-                >
-                  {item.isActive ? (
-                    <>
-                      <Ban className="size-3" />
-                      Deactivate
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="size-3" />
-                      Reactivate
-                    </>
-                  )}
-                </button>
+                {/* An account being erased can't be switched back on. */}
+                {!item.erasureRequestedAt && (
+                  <button
+                    onClick={() => void toggleActive(item)}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-bold transition-colors',
+                      item.isActive
+                        ? 'text-danger hover:bg-danger-soft'
+                        : 'text-success hover:bg-success-soft'
+                    )}
+                  >
+                    {item.isActive ? (
+                      <>
+                        <Ban className="size-3" />
+                        Deactivate
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="size-3" />
+                        Reactivate
+                      </>
+                    )}
+                  </button>
+                )}
+                {item.role === 'customer' && (
+                  <button
+                    onClick={() => {
+                      setEraseTarget(item);
+                      setEraseConfirm('');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-bold text-danger transition-colors hover:bg-danger-soft"
+                  >
+                    <Trash2 className="size-3" />
+                    Delete
+                  </button>
+                )}
               </div>
             </Card>
           ))}
@@ -349,6 +394,39 @@ export default function AdminUsersPage() {
               Create account
             </Button>
             <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={!!eraseTarget}
+        // Once the request is sent it can't be called back, so the dialog stays.
+        onClose={() => !erasing && setEraseTarget(null)}
+        title={`Delete ${eraseTarget?.name ?? ''} permanently?`}
+        description="This can't be undone. Their personal details, saved devices and files are deleted, and open tickets and placed orders are cancelled. Ticket and order records stay, without personal details."
+        size="sm"
+      >
+        <form onSubmit={eraseUser} className="flex flex-col gap-4">
+          <Input
+            label="Type DELETE to confirm"
+            autoComplete="off"
+            autoCapitalize="characters"
+            value={eraseConfirm}
+            onChange={(event) => setEraseConfirm(event.target.value)}
+          />
+          <div className="flex gap-2.5">
+            <Button
+              type="submit"
+              variant="danger"
+              className="flex-1"
+              loading={erasing}
+              disabled={eraseConfirm.trim() !== 'DELETE'}
+            >
+              Delete permanently
+            </Button>
+            <Button type="button" variant="ghost" disabled={erasing} onClick={() => setEraseTarget(null)}>
               Cancel
             </Button>
           </div>

@@ -625,7 +625,7 @@ export function AppHome() {
             <section className="rounded-[20px] border border-line bg-surface p-[18px]">
               <h2 className="text-[16px] leading-tight font-extrabold text-fg">Your tickets, in your pocket</h2>
               <p className="mt-1.5 text-[13px] leading-relaxed text-fg-muted">
-                Sign in with your mobile number to raise tickets, follow every step and keep every invoice in one place.
+                Sign in with your mobile number to raise tickets, follow every step and keep every repair in one place.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-2.5">
                 <Button href="/login" className="rounded-xl bg-accent">

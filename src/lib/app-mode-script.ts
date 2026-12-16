@@ -25,5 +25,5 @@ document.documentElement.classList.add('app');
 if(!s.getItem('theme'))s.setItem('theme','light');
 var m=document.querySelector('meta[name=viewport]');
 if(m&&m.content.indexOf('viewport-fit')<0)m.content+=', viewport-fit=cover';
-if(!s.getItem('renderways_token')&&!/^\\/(welcome|login|register|privacy|terms)\\/?$/.test(location.pathname))document.documentElement.classList.add('rw-gate');
+if(!s.getItem('renderways_token')&&!/^\\/(welcome|login|register|privacy|terms|delete-account)\\/?$/.test(location.pathname))document.documentElement.classList.add('rw-gate');
 }catch(e){}})();`;

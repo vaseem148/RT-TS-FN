@@ -21,7 +21,7 @@ import { orderApi } from '@/lib/endpoints';
 import { toApiError } from '@/lib/api';
 import { invalidate, useApi } from '@/lib/use-api';
 import type { Order, OrderStatus } from '@/lib/types';
-import { cn, formatCurrency, formatDateTime, timeAgo } from '@/lib/utils';
+import { callablePhone, cn, formatCurrency, formatDateTime, timeAgo } from '@/lib/utils';
 import { ArtTile, artForProduct } from '@/components/app/service-art';
 import { SuccessCard } from '@/components/tickets/ticket-created';
 import { Button } from '@/components/ui/button';
@@ -452,7 +452,7 @@ export function OrderDetail({ orderId, basePath, admin }: { orderId: string; bas
               <InfoRow icon={UserIcon} label="Name">
                 {customer.name}
               </InfoRow>
-              {customer.phone && (
+              {callablePhone(customer.phone) && (
                 <InfoRow icon={Phone} label="Phone">
                   <a href={`tel:${customer.phone}`} className="text-brand">
                     {customer.phone}

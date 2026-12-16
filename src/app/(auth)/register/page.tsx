@@ -173,7 +173,7 @@ export default function RegisterPage() {
         </Button>
 
         <p className="text-center text-[12px] leading-relaxed text-fg-subtle">
-          By creating an account you agree to our{' '}
+          By creating an account you confirm you are 18 or older and agree to our{' '}
           <Link href="/terms" className="text-fg-muted underline hover:text-brand">
             Terms of Service
           </Link>{' '}

@@ -1,4 +1,4 @@
-import { FileText, Info, Laptop, Mail, Package, Search, ShieldCheck, ShoppingBag, ShoppingCart, Ticket } from 'lucide-react';
+import { FileText, Info, Laptop, Mail, Package, Search, ShieldCheck, ShoppingBag, ShoppingCart, Ticket, UserRoundX } from 'lucide-react';
 
 /** Public pages the app has no navbar for — listed on the home and account screens. */
 export const APP_MORE_LINKS = [
@@ -8,6 +8,7 @@ export const APP_MORE_LINKS = [
   { label: 'Contact', href: '/contact', icon: Mail },
   { label: 'Privacy policy', href: '/privacy', icon: ShieldCheck },
   { label: 'Terms of service', href: '/terms', icon: FileText },
+  { label: 'Delete account', href: '/delete-account', icon: UserRoundX },
 ];
 
 /** A customer's own things — on the account screen and in the app menu. */
